@@ -4,10 +4,12 @@ Runs the slow part of a gamma-ray burst search on about 10% of the time windows 
 
 Two modes:
 
-| Mode | File | Detections kept (simulated) | Scoring speed-up |
-|---|---|---|---|
-| Fast | `slot_screen.py` | 531 of 544 (97.6%) | about 7x |
-| Lossless | `lossless_screen.py` | 544 of 544, identical scores | about 3x |
+| Mode | File | Detections kept (simulated) | Scoring speed-up, simplified benchmark | Scoring speed-up, full GTS program |
+|---|---|---|---|---|
+| Fast | `slot_screen.py` | 531 of 544 (97.6%) | about 7x | not tested |
+| Lossless | `lossless_screen.py` | 544 of 544, identical scores | about 3x | about 2x |
+
+In the full public GTS program at its default settings, the lossless mode makes the search loop about 1.5x faster and the whole program, plots included, about 1.2x faster, with identical saved results. Shorter searches gain less, down to almost nothing.
 
 The lossless mode computes GTS's own pre-filter for all windows at once. Derivation, tests and limits are in [LOSSLESS.md](LOSSLESS.md). The rest of this page describes the fast mode.
 

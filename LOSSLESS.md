@@ -33,16 +33,37 @@ A window whose bound is below 5 is dropped. The rest get the exact value. Window
 | Simulated bursts found by the full search | 544 of 544 kept |
 | 20 faintest short GBM triggers: 19 found by the full search | 19 of 19 kept |
 | The same bursts dimmed | 85 of 85 kept |
-| 1,500 hostile windows against the original Python code (empty data, single hot channels, negative background, extreme units, signals at the cutoff) | 0 wrongly dropped |
+| 8,700 hostile windows against the original Python code (nearly empty data, spikes, extreme units and dynamic range, signals at the cutoff) | 0 wrongly dropped |
 | Windows skipped on background | 91% |
-| Scoring time on background, original Python GTS, one core | about 3x less (about 3 s to 1 s per 447-window search) |
+| Scoring time on background in this simplified benchmark, original Python GTS, one core | about 3x less (about 3 s to 1 s per 447-window search) |
 
 Bursts and thresholds are those of the main README. The real-burst rows were run with an earlier, slightly tighter bound (0.343 in place of log 2). That could only drop more windows, not fewer, and its exact stage was the same formula. `python -m unittest discover -s tests` checks the code against a direct loop-by-loop implementation of the first pass.
+
+## Full GTS program
+
+The unmodified public GTS command-line program was run with and without the lossless first pass, on one core, for five real GBM bursts at default settings (4,629 windows each). Quiet windows were filled in from the batched first pass, so every output was still produced.
+
+| Stage | Original, 5 runs | Lossless, 5 runs | Speed-up |
+|---|---|---|---|
+| Scoring | 208 s | 101 s | 2.1x |
+| Search loop | 398 s | 257 s | 1.55x |
+| Up to saved results | 427 s | 285 s | 1.5x |
+| Whole program with plots | 777 s | 632 s | 1.2x |
+
+All 28 saved numeric fields agreed in all 23,145 windows (relative and absolute tolerance 1e-8), and so did the final candidates. Per-burst times are in `data/pipeline_results.csv`.
+
+Inputs were event files rebuilt from the archive photon counts in 64 ms bins. One burst, bn240328515, was repeated with the raw archive files. They held the same photons bin for bin, and the speed-ups were 1.9x, 1.5x, 1.5x and 1.3x for the same four stages, again with no mismatches. The five runs used the first published version of the screen and the raw-file run used the current one. Both sent the same 662 windows of bn240328515 to the second pass.
+
+The gain depends on the size of the search. In a separate check on two raw-data intervals with only 623 windows each, scoring was 1.6x to 2.1x faster and the search loop 1.2x to 1.3x, but the whole program was at most 1% faster, because loading data and drawing plots dominated.
+
+Two changes applied to both versions: response file names are rounded instead of truncated, and map coastlines were not drawn. The integration code used for these runs is not part of this repository.
 
 ## Limits
 
 - "Lossless" means the same answer as the full search. It does not mean every real burst is found.
-- It holds for detection thresholds at or above the pre-threshold, with matching gamma and pre-threshold, up to floating-point rounding (a 1e-6 margin is included).
+- It holds for detection thresholds at or above the pre-threshold, with matching gamma and pre-threshold, up to floating-point rounding.
 - Windows sharing one response are processed together. If the response changes, call it again.
-- Only the scoring step was timed, in the simplified setup described in the main README, not the operational pipeline.
+- In nearly empty windows the original first pass gives an undefined score (NaN) and still goes on to the second pass. Such windows are kept here too, and never count as detections. The first published version dropped them, which lost no detections.
+- The allowance for rounding grows with the size of the terms. It is an estimate, not a formal error bound.
+- Tested on the public GTS program, not on NASA's internal operational setup.
 - Batching a pre-filter is a standard idea. No claim of novelty is made.
