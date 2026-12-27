@@ -2,6 +2,15 @@
 
 Runs the slow part of a gamma-ray burst search on about 10% of the time windows instead of all of them.
 
+Two modes:
+
+| Mode | File | Detections kept (simulated) | Scoring speed-up |
+|---|---|---|---|
+| Fast | `slot_screen.py` | 531 of 544 (97.6%) | about 7x |
+| Lossless | `lossless_screen.py` | 544 of 544, identical scores | about 3x |
+
+The lossless mode computes GTS's own pre-filter for all windows at once. Derivation, tests and limits are in [LOSSLESS.md](LOSSLESS.md). The rest of this page describes the fast mode.
+
 The Gamma-ray Targeted Search (GTS) scores every time window against a grid of sky positions and spectra. This tool first ranks the windows with a plain count: add up the 50-300 keV photons in all 12 NaI detectors and compare with the background. Only the best-ranked windows go on to the full likelihood.
 
 ## Results
@@ -35,6 +44,13 @@ best, value, n = screened_search(observed, background, likelihood, fraction=0.10
 ```
 
 `observed` and `background` are (windows, detectors) arrays. `likelihood(i)` returns your full score for window `i`.
+
+```python
+from lossless_screen import lossless_search
+best, value, n = lossless_search(counts, background, variance, response, n_norm, likelihood)
+```
+
+Here the arrays are (windows, channels), `response` is (templates, channels) and `n_norm` is spectra x sky points.
 
 ```sh
 pip install -r requirements.txt
