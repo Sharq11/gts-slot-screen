@@ -48,13 +48,22 @@ class Tests(unittest.TestCase):
 
     def test_empty_and_negative_background(self):
         f, b, v, R = make(3, 5)
-        self.check(f * 0, b, v, R)
+        # nearly empty windows may be kept as a precaution, but none may be lost
+        want = {i for i in range(len(f)) if first_pass(f[i] * 0, b[i], v[i], R, 90) >= PRE}
+        self.assertLessEqual(want, set(survivors(f * 0, b, v, R, 90).tolist()))
         b[:, ::7] = -1
         self.check(f, b, v + 0.1, R)
 
     def test_undefined_window_is_kept(self):
         f, b, v, R = make(4, 5); f[11, 3] = np.nan
         self.assertIn(11, survivors(f, b, v, R, 90))
+
+    def test_deep_deficit_is_kept_like_gts(self):
+        f, b, v, R = make(8, 1000)
+        f[20] = 0  # nearly empty window: GTS's own value is NaN and it continues
+        self.assertIn(20, survivors(f, b, v, R, 90))
+        best, value, n = lossless_search(f[20:21], b[20:21], v[20:21], R, 90, lambda i: float("nan"))
+        self.assertEqual((best, value, n), (None, None, 1))
 
     def test_search_matches_full(self):
         f, b, v, R = make(5, 5); full = [first_pass(f[i], b[i], v[i], R, 90) for i in range(len(f))]
